@@ -21,7 +21,7 @@ button{min-height:44px;border:1px solid var(--line);background:var(--card);borde
 button:active{opacity:.75}button:disabled{opacity:.4;cursor:default}
 button[aria-pressed=true],button.main{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
 :focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
-input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:0 10px;font-size:16px;width:100%}
+input[type=text],input[type=password],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:0 10px;font-size:16px;width:100%}
 .scroll{overflow-x:auto;scrollbar-width:none}.row{display:flex;gap:8px;align-items:center}.scroll>*{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -39,6 +39,7 @@ input[type=text],input[type=number],select{height:44px;border:1px solid var(--li
 #login p{color:#c9d3fa;font-size:16px}
 #login button{border:0;min-height:54px;font-weight:700}
 .kakao{background:#FEE500;color:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px}
+#login .txt{background:transparent;color:#c9d3fa;min-height:44px;padding:0;margin-right:16px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
 #login .guest{background:#173aa8;color:#fff;border-radius:12px}
 @media(min-width:760px) and (orientation:landscape){#login{grid-template:1fr/1.2fr 1fr}#login .panel{margin:auto;padding:24px 40px}}
 </style>
@@ -50,6 +51,8 @@ input[type=text],input[type=number],select{height:44px;border:1px solid var(--li
     <button class="kakao" id="kakao"><svg width="20" height="19" viewBox="0 0 20 19" aria-hidden="true"><path fill="currentColor" d="M10 1C4.900 1 .8 4.200.8 8.200c0 2.600 1.700 4.800 4.300 6.100l-.9 3.500 4.100-2.600c.6.1 1.100.1 1.700.1 5.100 0 9.200-3.200 9.200-7.100S15.100 1 10 1z"/></svg>카카오 로그인</button>
     <button class="guest" id="guest">로그인 없이 체험하기</button>
     <form id="join" hidden style="display:grid;gap:12px"><label for="code">관리자에게 받은 팀 코드</label><input type="text" id="code" autocomplete="off" maxlength="60"  style="color:#14182a"><button class="kakao">팀에 들어가기</button></form>
+    <form id="admForm" hidden style="display:grid;gap:12px"><label for="admPw">관리자 비밀번호</label><input type="password" id="admPw" autocomplete="current-password" maxlength="200" style="color:#14182a"><button class="guest">관리자로 들어가기</button></form>
+    <div class="row"><button id="admBtn" class="txt">관리자 로그인</button><button id="outBtn" class="txt" hidden>다른 카카오 계정으로</button></div>
     <p id="loginMsg" role="status" style="font-size:14px"></p>
   </div>
 </section>
@@ -287,7 +290,7 @@ for(const w of['modes','presets'])$(w).addEventListener('click',e=>{const i=e.ta
  if(!song.stems.some(s=>s.type!='mix'&&p[1](s)))return toast('이 곡에는 해당하는 스템이 없어요');snap();song.stems.forEach(s=>{s.solo=false;s.mute=s.type=='mix'||!p[1](s)});gains();save()});
 const setup=()=>{$('dlg2').showModal();strips()};$('dlg2x').onclick=()=>$('dlg2').close();$('dlg2').addEventListener('click',e=>{if(e.target==$('dlg2'))$('dlg2').close()});
 const setMy=m=>{my=m;LS.set('my',m);strips();rose();if(song.xml)drawScore(1);toast(m?(song.stems.some(mineScore)?`내 악기: ${m.type=='etc'?m.name:lab(m.type)}`:'이 곡에는 그 악기 스템이 없어요. 다른 곡에서는 크게 나와요'):'내 악기를 해제했어요')};
-const pickMy=()=>{const inSong=song.stems.filter(s=>s.type=='etc');open(`<h2>내 악기</h2><p>고른 악기가 어느 곡에서나 가장 크게 나와요.</p><div class="g"><div class="inst">${Object.keys(TY).filter(k=>!/etc|mix|fx/.test(k)).map(k=>`<button data-my="${k}" aria-pressed="${my?.type==k}"><span class="dot" style="--c:${col(k)}"></span>${lab(k)}</button>`).join('')}${inSong.map(s=>`<button data-my="etc" data-n="${esc(s.name)}"><span class="dot" style="--c:${col('etc')}"></span>${esc(s.name)}</button>`).join('')}</div>${my?'<button data-my="">선택 해제</button>':''}${user?`<p style="font-size:14px">${esc(user.name)} 님으로 로그인됨${admin?' (관리자)':''}. 카카오 회원번호 ${esc(user.id)}</p><button data-act="logout">로그아웃</button>`:'<button data-act="login">로그인 화면으로</button>'}</div>`)};
+const pickMy=()=>{const inSong=song.stems.filter(s=>s.type=='etc');open(`<h2>내 악기</h2><p>고른 악기가 어느 곡에서나 가장 크게 나와요.</p><div class="g"><div class="inst">${Object.keys(TY).filter(k=>!/etc|mix|fx/.test(k)).map(k=>`<button data-my="${k}" aria-pressed="${my?.type==k}"><span class="dot" style="--c:${col(k)}"></span>${lab(k)}</button>`).join('')}${inSong.map(s=>`<button data-my="etc" data-n="${esc(s.name)}"><span class="dot" style="--c:${col('etc')}"></span>${esc(s.name)}</button>`).join('')}</div>${my?'<button data-my="">선택 해제</button>':''}${user?`<p style="font-size:14px">${esc(user.name)} 님으로 로그인됨${admin?' (관리자)':''}${/^\d+$/.test(user.id)?'. 카카오 회원번호 '+esc(user.id):''}</p><button data-act="logout">로그아웃</button>`:'<button data-act="login">로그인 화면으로</button>'}</div>`)};
 
 /* ── 창 ── */
 const open=h=>{$('dlg').innerHTML=h+'<div class="g"><button data-act="close">닫기</button></div>';if(!$('dlg').open)$('dlg').showModal()},close=()=>$('dlg').close();
@@ -485,8 +488,11 @@ const loadDemo=()=>load({id:'demo',demo:1,title:'샘플 연주',xml:demoXml(),bp
 const enter=async()=>{$('login').classList.add('out');$('app').hidden=false;if(!song){const id=LS.get('last'),s=id&&await idb('get',id);s?load(s):loadDemo()}setTimeout(()=>{$('login').hidden=true;drawScore();draw();if(!my)pickMy()},480);if(cloud){try{await refresh()}catch(e){}const n=team.find(t=>t.id==song?.id);if(n&&song.cloud?.rev!=n.rev)toast('이 곡의 새 버전이 있어요. 곡 목록에서 눌러 받으세요');else if(song?.demo&&team.length&&my)library()}};
 $('guest').onclick=enter;
 $('kakao').onclick=()=>{if(configured)location.href='/api/kakao/login';else $('loginMsg').textContent='이 미리보기에는 카카오 앱 키가 연결되어 있지 않아요. 배포하고 키를 넣으면 이 버튼으로 로그인돼요.'};
+$('admBtn').onclick=()=>{const f=$('admForm');f.hidden=!f.hidden;$('admBtn').textContent=f.hidden?'관리자 로그인':'취소';$('loginMsg').textContent='';if(!f.hidden)$('admPw').focus()};
+$('outBtn').onclick=async()=>{try{await fetch('/api/kakao/logout',{method:'POST'})}catch(e){}location.href='/api/kakao/login?switch=1'};
+$('admForm').onsubmit=async e=>{e.preventDefault();if(!configured)return $('loginMsg').textContent='미리보기에서는 관리자 로그인이 필요 없어요. 체험하기를 누르세요.';$('loginMsg').textContent='확인하고 있어요';try{const r=await fetch('/api/kakao/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('admPw').value})});if(r.ok)return location.reload();$('loginMsg').textContent=(await r.json()).error}catch(x){$('loginMsg').textContent='인터넷 연결을 확인하고 다시 눌러 주세요'}};
 $('join').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='확인하고 있어요';try{const r=await fetch('/api/kakao/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('code').value})});if(r.ok)return location.reload();$('loginMsg').textContent=(await r.json()).error}catch(e){$('loginMsg').textContent='인터넷 연결을 확인하고 다시 눌러 주세요'}};
-(async()=>{icon();requestAnimationFrame(tick);try{const r=await fetch('/api/kakao/me',{credentials:'same-origin'});if(r.ok){const j=await r.json();configured=!!j.configured;$('guest').hidden=configured;if(j.user){user=j.user;admin=!!user.admin;if(user.member){cloud=!!j.storage;enter()}else{$('kakao').hidden=true;$('join').hidden=false;$('loginMsg').textContent=`${user.name} 님, 처음 한 번만 입력하면 돼요. 내 카카오 회원번호는 ${user.id}예요.`}}else if(configured)admin=false}}catch(e){}if(/login=fail/.test(location.search))$('loginMsg').textContent='카카오 로그인이 끝나지 않았어요. 다시 눌러 주세요.'})();
+(async()=>{icon();requestAnimationFrame(tick);try{const r=await fetch('/api/kakao/me',{credentials:'same-origin'});if(r.ok){const j=await r.json();configured=!!j.configured;$('guest').hidden=configured;if(j.user){user=j.user;admin=!!user.admin;if(user.member){cloud=!!j.storage;enter()}else{$('kakao').hidden=true;$('join').hidden=$('outBtn').hidden=false;$('loginMsg').textContent=`${user.name} 님, 처음 한 번만 입력하면 돼요. 내 카카오 회원번호는 ${user.id}예요.`}}else if(configured)admin=false}}catch(e){}if(/login=fail/.test(location.search))$('loginMsg').textContent='카카오 로그인이 끝나지 않았어요. 다시 눌러 주세요.'})();
 }
 </script>
 </body>

@@ -26,10 +26,13 @@ const readCookie = (req, k) =>
 const ready = () => Boolean(E.KAKAO_REST_KEY && E.SITE_URL && (E.SESSION_SECRET || '').length >= 32);
 // 팀 코드를 바꾸면 이전 코드로 들어온 사람은 다시 입력해야 합니다.
 const codeTag = () => ((E.TEAM_CODE || '').length >= 6 ? sign('team:' + E.TEAM_CODE) : null);
+// 관리자 비밀번호. 바꾸면 이전 비밀번호로 들어온 관리자는 모두 풀립니다.
+const adminTag = () => ((E.ADMIN_PASSWORD || '').length >= 10 ? sign('admin:' + E.ADMIN_PASSWORD) : null);
 const session = (req) => {
   const raw = ready() ? unseal(readCookie(req, 'sg_user')) : null;
   if (!raw) return null;
-  const admin = (E.ADMIN_KAKAO_IDS || '').split(',').map((s) => s.trim()).filter(Boolean).includes(raw.id);
+  const at = adminTag();
+  const admin = Boolean(at && raw.adm && same(raw.adm, at)) || (E.ADMIN_KAKAO_IDS || '').split(',').map((s) => s.trim()).filter(Boolean).includes(raw.id);
   const tag = codeTag();
   return { raw, id: raw.id, name: raw.name, admin, member: admin || Boolean(tag && raw.team && same(raw.team, tag)) };
 };
@@ -38,4 +41,4 @@ const sameOrigin = (req) => {
   try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
 };
 
-module.exports = { same, seal, cookie, readCookie, ready, codeTag, session, sameOrigin };
+module.exports = { same, seal, cookie, readCookie, ready, codeTag, adminTag, session, sameOrigin };

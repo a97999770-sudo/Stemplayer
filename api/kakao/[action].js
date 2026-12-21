@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
     const q = new URLSearchParams({
       client_id: E.KAKAO_REST_KEY, redirect_uri: redirect, response_type: 'code', state,
     });
+    if (req.query.switch) q.set('prompt', 'select_account'); // 다른 계정 고르기
     return res.redirect(302, 'https://kauth.kakao.com/oauth/authorize?' + q);
   }
 
@@ -71,6 +72,20 @@ module.exports = async (req, res) => {
       return res.status(403).json({ error: '팀 코드가 맞지 않아요' });
     }
     res.setHeader('Set-Cookie', L.cookie('sg_user', L.seal({ ...u.raw, team: tag }), MONTH));
+    return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'admin' && req.method === 'POST') {
+    const tag = L.adminTag();
+    if (!tag) return res.status(403).json({ error: '관리자 비밀번호가 아직 설정되지 않았어요. ADMIN_PASSWORD를 10자 이상으로 넣어 주세요' });
+    await new Promise((r) => setTimeout(r, 1200)); // 비밀번호 추측을 느리게
+    if (!L.same(String(req.body?.password || ''), E.ADMIN_PASSWORD)) {
+      return res.status(403).json({ error: '비밀번호가 맞지 않아요' });
+    }
+    const u = L.session(req);
+    const raw = u ? u.raw : { id: 'admin', name: '관리자' };
+    const exp = Math.floor(Date.now() / 1000) + MONTH;
+    res.setHeader('Set-Cookie', L.cookie('sg_user', L.seal({ ...raw, adm: tag, exp }), MONTH));
     return res.status(200).json({ ok: true });
   }
 

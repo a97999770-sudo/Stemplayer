@@ -54,6 +54,7 @@ input[type=text],input[type=password],input[type=number],select{height:44px;bord
     <form id="admForm" hidden style="display:grid;gap:12px"><label for="admPw">관리자 비밀번호</label><input type="password" id="admPw" autocomplete="current-password" maxlength="200" style="color:#14182a"><button class="guest">관리자로 들어가기</button></form>
     <div class="row"><button id="admBtn" class="txt">관리자 로그인</button><button id="outBtn" class="txt" hidden>다른 카카오 계정으로</button></div>
     <p id="loginMsg" role="status" style="font-size:14px"></p>
+    <p id="priv" hidden style="font-size:13px">로그인하면 카카오 닉네임과 들어온 날짜를 팀 관리자가 볼 수 있어요.</p>
   </div>
 </section>
 
@@ -158,12 +159,14 @@ dialog::backdrop{background:rgba(8,16,48,.6)}
 dialog h2{font-size:24px;margin-bottom:6px}dialog .g{display:grid;gap:10px;margin-top:14px}
 @media(min-width:700px){dialog{margin:auto;border-radius:8px}}
 .inst{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.inst button{display:flex;align-items:center;gap:10px}
+.mem{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.mem p{grid-column:1/3;font-size:14px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:8px}.mem p span:last-child{display:flex;gap:6px}.mem p button{font-size:14px;padding:0 10px}.mem.blk input{text-decoration:line-through;color:var(--sub)}
+textarea{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:4px;padding:10px;resize:vertical;min-height:96px}
 .song{display:flex;gap:8px}.song button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .drop{border:2px dashed #8b93ab;border-radius:4px;padding:18px;text-align:center;display:grid;gap:4px;cursor:pointer}
 .drop:focus-within{outline:3px solid var(--gold)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
 .drop b{font-weight:700}.drop span{font-size:14px;color:var(--sub)}
 body.drag::after{content:"여기에 놓으면 바로 열려요";position:fixed;inset:0;background:rgba(36,84,230,.94);color:#fff;display:grid;place-items:center;font:400 32px "Black Han Sans",sans-serif;z-index:20;text-align:center}
-#toast{position:fixed;left:50%;top:72px;transform:translate(-50%,-16px);background:#14182a;color:#fff;padding:10px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:15px}
+#toast{position:fixed;inset:72px auto auto 50%;margin:0;border:0;transform:translate(-50%,-16px);background:#14182a;color:#fff;padding:10px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:.25s;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <main id="app" hidden>
@@ -203,7 +206,7 @@ body.drag::after{content:"여기에 놓으면 바로 열려요";position:fixed;i
 <dialog id="dlg2" aria-label="악기별 설정"><h2>악기별 설정</h2><p style="font-size:14px;color:var(--sub)">솔로, 좌우 위치, 이름과 악기 종류를 바꿔요.</p><div id="strips" style="margin-top:12px"></div><div class="g"><button id="dlg2x">닫기</button></div></dialog>
 <input type="file" id="fTop" hidden multiple accept=".zip,application/zip,application/x-zip-compressed,audio/*,.xml,.musicxml,.mxl,.pdf,image/*">
 <input type="file" id="fScore" hidden accept=".xml,.musicxml,.mxl,.pdf,image/*,application/pdf,text/xml,application/xml,application/vnd.recordare.musicxml">
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -230,7 +233,7 @@ const col=t=>(TY[t]||TY.etc)[0],lab=t=>(TY[t]||TY.etc)[1],fam=t=>(TY[t]||TY.etc)
 const typeOf=n=>Object.keys(TY).find(k=>TY[k][3].test(n))||'etc';
 const LS={get(k){try{return JSON.parse(localStorage.getItem('sg.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('sg.'+k,JSON.stringify(v))}catch(e){}}};
 let cloud=false,user=null,admin=true,configured=false,song=null,my=LS.get('my'),tab='score',edit=false,sel=null,busy=false,tt;
-const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3400)};
+const toast=m=>{try{$('toast').hidePopover();$('toast').showPopover()}catch(e){}$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3400)};
 const fmt=s=>{s=Math.max(0,s|0);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 
 /* ── 보관함 (이 기기 안에 저장) ── */
@@ -325,9 +328,25 @@ $('dlg').addEventListener('click',async e=>{if(e.target==$('dlg'))return close()
  if(d.part){snap();const t=now();song.parts=song.parts.filter(p=>Math.abs(p.t-t)>.4);song.parts.push({name:d.part,t});song.parts.sort((a,b)=>a.t-b.t);parts();save();return partDlg()}
  if(d.pdel){snap();song.parts.splice(+d.pdel,1);parts();save();return partDlg()}
  if(d.go){seek(+d.go);return close()}
- const A={close,parts:partDlg,mine:pickMy,setup(){close();setup()},undo(){close();undo()},reset(){snap();song.stems.forEach(s=>Object.assign(s,{vol:.8,pan:0,mute:s.type=='mix',solo:false}));strips();gains();save();close()},wav:exportWav,pack:exportPack,login(){close();if(on)play();$('app').hidden=true;$('login').hidden=false;$('login').classList.remove('out')},async logout(){try{await fetch('/api/kakao/logout',{method:'POST'})}catch(e){}location.reload()}};
+ const A={close,mem:memDlg,parts:partDlg,mine:pickMy,setup(){close();setup()},undo(){close();undo()},reset(){snap();song.stems.forEach(s=>Object.assign(s,{vol:.8,pan:0,mute:s.type=='mix',solo:false}));strips();gains();save();close()},wav:exportWav,pack:exportPack,login(){close();if(on)play();$('app').hidden=true;$('login').hidden=false;$('login').classList.remove('out')},async logout(){try{await fetch('/api/kakao/logout',{method:'POST'})}catch(e){}location.reload()}};
  if(d.act)A[d.act]()});
 $('dlg').addEventListener('change',e=>{if(e.target.id=='fSong'){const f=[...e.target.files];close();importFiles(f)}if(e.target.id=='ttl'){song.title=e.target.value.trim()||song.title;$('songBtn').textContent=song.title;save()}if(e.target.id=='admT'){admin=e.target.checked;if(!admin)edit=false;roleUI()}});
+/* ── 팀원 명단 (관리자) ── */
+let mem=[];
+const mApi=async b=>{const r=await fetch('/api/members',b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'서버에 연결하지 못했어요');mem=j.members;return j.note};
+const instOpts=v=>'<option value="">악기 배정 안 함</option>'+Object.keys(TY).filter(k=>!/etc|mix|fx/.test(k)).map(k=>`<option value="${k}" ${k==v?'selected':''}>${lab(k)}</option>`).join('');
+const day=t=>{const d=new Date(t);return d.getMonth()+1+'월 '+d.getDate()+'일'};
+const memList=()=>{const w=mem.filter(m=>m.kid).length;$('memN').textContent=mem.length?`${mem.length}명 중 ${w}명이 들어왔어요`:'아직 아무도 없어요. 위에 이름을 넣어 주세요.';
+ $('memL').innerHTML=[...mem].sort((a,b)=>a.blocked-b.blocked||a.name.localeCompare(b.name,'ko')).map(m=>`<div class="mem ${m.blocked?'blk':''}" data-id="${esc(m.id)}"><input type="text" class="mN" aria-label="이름" maxlength="30" value="${esc(m.name)}"><select class="mI" aria-label="${esc(m.name)} 악기">${instOpts(m.inst)}</select><p><span>${m.blocked?'내보냄':m.kid?`${day(m.at)}부터${m.nick&&m.nick!=m.name?', 카카오 이름 '+esc(m.nick):''}`:'아직 안 들어옴'}</span><span>${m.kid?`<button data-mem="${m.blocked?'on':'off'}">${m.blocked?'다시 허용':'내보내기'}</button>`:'<button data-mem="del">삭제</button>'}</span></p></div>`).join('')};
+const memDlg=async()=>{open(`<h2>팀원 명단</h2><p style="font-size:14px;color:var(--sub)">카카오 닉네임이 명단 이름과 같으면 코드 없이 들어와요. 다르면 팀 코드를 넣고 들어오고, 명단에 자동으로 추가돼요.</p><div class="g"><label for="memA">이름 넣기 (한 줄에 한 명, 뒤에 악기를 적어도 돼요)</label><textarea id="memA" rows="3" placeholder="김하늘 베이스&#10;이바다 드럼"></textarea><button class="main" data-mem="add">명단에 넣기</button><p id="memN" role="status" style="font-weight:700">불러오는 중</p></div><div id="memL"></div>`);try{await mApi();if($('memL'))memList()}catch(e){if($('memN'))$('memN').textContent=e.message}};
+const memDo=async(b,msg)=>{try{const n=await mApi(b);if($('memL'))memList();if(n||msg)toast(n||msg);return true}catch(e){toast(e.message);if($('memL'))memList()}};
+const memRow=l=>{const m=/^(.+?)[\s,]+(\S+(?: 기타)?)$/.exec(l),t=m&&typeOf(m[2]);return m&&!/etc|mix|fx/.test(t)?{name:m[1],inst:t}:{name:l,inst:''}};
+$('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-mem]');if(!b)return;const a=b.dataset.mem,id=b.closest('.mem')?.dataset.id;
+ if(a=='add'){const rows=$('memA').value.split('\n').map(l=>l.trim()).filter(Boolean).map(memRow);if(!rows.length)return toast('이름을 적어 주세요');b.disabled=true;if(await memDo({op:'add',rows})&&$('memA'))$('memA').value='';b.disabled=false;return}
+ if(a=='on')return memDo({op:'set',id,blocked:false},'다시 들어올 수 있어요');
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent=a=='del'?'정말 삭제':'정말 내보내기';return}
+ b.disabled=true;a=='del'?memDo({op:'delete',id},'명단에서 지웠어요'):memDo({op:'set',id,blocked:true},'내보냈어요. 코드를 알아도 들어올 수 없어요')});
+$('dlg').addEventListener('change',e=>{const r=e.target.closest('.mem');if(!r)return;const id=r.dataset.id;if(e.target.matches('.mI'))memDo({op:'set',id,inst:e.target.value},'악기를 배정했어요');if(e.target.matches('.mN')){const v=e.target.value.trim();v?memDo({op:'set',id,name:v},'이름을 고쳤어요'):memList()}});
 let team=[],quota=null;const mb=n=>n<1e6?'1MB 미만':Math.round(n/1e6)+'MB';
 const api=async b=>{const r=await fetch('/api/songs'+(typeof b=='string'?b:''),typeof b=='string'?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.error||'서버에 연결하지 못했어요'),{say:1});return j};
 const refresh=async()=>{if(!cloud)return;const j=await api('');team=j.songs.sort((a,b)=>b.rev-a.rev);quota=j;if(!admin)for(const l of await idb('getAll')||[])if(l.cloud&&!team.some(t=>t.id==l.id))await idb('delete',l.id)};
@@ -339,7 +358,7 @@ const library=async()=>{if(cloud)try{await refresh()}catch(e){toast(e.say?e.mess
  ${lone.length?`<h3>이 기기의 곡</h3>`:''}${lone.map(l=>`<div class="song"><button data-open="${esc(l.id)}">${esc(l.title)}</button><button data-del="${esc(l.id)}">삭제</button></div>`).join('')}<div class="song"><button data-open="demo">샘플 연주 (앱이 합성한 소리)</button></div>
  ${cloud&&admin&&quota?`<p style="font-size:14px;color:var(--sub)">팀 저장 공간 ${mb(quota.used)} / ${mb(quota.limit)} 사용</p>`:cloud?'<p style="font-size:14px;color:var(--sub)">처음 한 번만 내려받고, 다음부터는 이 기기에 저장된 곡으로 들어요.</p>':'<p style="font-size:14px;color:var(--sub)">연 곡은 이 기기에만 저장돼요.</p>'}</div>`)};
 $('songBtn').onclick=$('libBtn').onclick=library;$('upTop').onclick=()=>$('fTop').click();$('fTop').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f)};
-$('menu').onclick=()=>{open(`<h2>${esc(song.title)}</h2><div class="g"><label>전체 소리 <output class="mo2" style="color:inherit;font-weight:700"></output><input type="range" class="mv" min="0" max="110"></label><div class="all"><button data-all="-1">모두 내리기</button><button data-all="0">모두 80</button><button data-all="1">모두 올리기</button></div>${admin?`<label>곡 제목<input type="text" id="ttl" maxlength="60" value="${esc(song.title)}"></label><button data-act="parts">송폼 구간 편집</button>`:song.parts.map(p=>`<button data-go="${p.t}">${esc(p.name)} ${fmt(p.t)}</button>`).join('')}<button data-act="mine">내 악기 바꾸기${my?` (${esc(my.type=='etc'?my.name:lab(my.type))})`:''}</button><button data-act="setup">악기별 설정</button><button data-act="undo">되돌리기</button><button data-act="reset">믹서 초기화</button><button data-act="wav">지금 믹스를 WAV로 저장</button>${admin?'<button data-act="pack" class="main">팀 공유 파일 만들기</button><p style="font-size:14px;color:var(--sub)">스템, 악보, 맵핑, 구간을 ZIP 하나로 묶어요. 팀원이 이 ZIP을 열면 그대로 보여요.</p>':''}${user?'':`<label class="row"><input type="checkbox" id="admT" ${admin?'checked':''} style="width:22px;height:22px">관리자 모드</label>`}</div>`);mshow()};
+$('menu').onclick=()=>{open(`<h2>${esc(song.title)}</h2><div class="g"><label>전체 소리 <output class="mo2" style="color:inherit;font-weight:700"></output><input type="range" class="mv" min="0" max="110"></label><div class="all"><button data-all="-1">모두 내리기</button><button data-all="0">모두 80</button><button data-all="1">모두 올리기</button></div>${admin?`<label>곡 제목<input type="text" id="ttl" maxlength="60" value="${esc(song.title)}"></label><button data-act="parts">송폼 구간 편집</button>`:song.parts.map(p=>`<button data-go="${p.t}">${esc(p.name)} ${fmt(p.t)}</button>`).join('')}${cloud&&admin?'<button data-act="mem" class="main">팀원 명단</button>':''}<button data-act="mine">내 악기 바꾸기${my?` (${esc(my.type=='etc'?my.name:lab(my.type))})`:''}</button><button data-act="setup">악기별 설정</button><button data-act="undo">되돌리기</button><button data-act="reset">믹서 초기화</button><button data-act="wav">지금 믹스를 WAV로 저장</button>${admin?'<button data-act="pack" class="main">팀 공유 파일 만들기</button><p style="font-size:14px;color:var(--sub)">스템, 악보, 맵핑, 구간을 ZIP 하나로 묶어요. 팀원이 이 ZIP을 열면 그대로 보여요.</p>':''}${user?'':`<label class="row"><input type="checkbox" id="admT" ${admin?'checked':''} style="width:22px;height:22px">관리자 모드</label>`}</div>`);mshow()};
 const partDlg=()=>open(`<h2>송폼 구간</h2><p>지금 위치 ${fmt(now())}에 구간을 표시해요. 반복 버튼은 재생 중인 구간을 되풀이해요.</p><div class="g"><div class="row" style="flex-wrap:wrap">${['인트로','1절','2절','프리코러스','후렴','브리지','간주','엔딩'].map(n=>`<button data-part="${n}">${n}</button>`).join('')}</div>${song.parts.map((p,i)=>`<div class="song"><button data-go="${p.t}">${esc(p.name)} ${fmt(p.t)}</button><button data-pdel="${i}" aria-label="${esc(p.name)} 삭제">삭제</button></div>`).join('')}</div>`);
 
 /* ── 재생 막대 ── */
@@ -554,7 +573,7 @@ $('admBtn').onclick=()=>{const f=$('admForm');f.hidden=!f.hidden;$('admBtn').tex
 $('outBtn').onclick=async()=>{try{await fetch('/api/kakao/logout',{method:'POST'})}catch(e){}location.href='/api/kakao/login?switch=1'};
 $('admForm').onsubmit=async e=>{e.preventDefault();if(!configured)return $('loginMsg').textContent='미리보기에서는 관리자 로그인이 필요 없어요. 체험하기를 누르세요.';$('loginMsg').textContent='확인하고 있어요';try{const r=await fetch('/api/kakao/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('admPw').value})});if(r.ok)return location.reload();$('loginMsg').textContent=(await r.json()).error}catch(x){$('loginMsg').textContent='인터넷 연결을 확인하고 다시 눌러 주세요'}};
 $('join').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='확인하고 있어요';try{const r=await fetch('/api/kakao/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('code').value})});if(r.ok)return location.reload();$('loginMsg').textContent=(await r.json()).error}catch(e){$('loginMsg').textContent='인터넷 연결을 확인하고 다시 눌러 주세요'}};
-(async()=>{icon();requestAnimationFrame(tick);try{const r=await fetch('/api/kakao/me',{credentials:'same-origin'});if(r.ok){const j=await r.json();configured=!!j.configured;$('guest').hidden=configured;if(j.user){user=j.user;admin=!!user.admin;if(user.member){cloud=!!j.storage;enter()}else{$('kakao').hidden=true;$('join').hidden=$('outBtn').hidden=false;$('loginMsg').textContent=`${user.name} 님, 처음 한 번만 입력하면 돼요. 내 카카오 회원번호는 ${user.id}예요.`}}else if(configured)admin=false}}catch(e){}if(/login=fail/.test(location.search))$('loginMsg').textContent='카카오 로그인이 끝나지 않았어요. 다시 눌러 주세요.'})();
+(async()=>{icon();requestAnimationFrame(tick);try{const r=await fetch('/api/kakao/me',{credentials:'same-origin'});if(r.ok){const j=await r.json();configured=!!j.configured;$('guest').hidden=configured;$('priv').hidden=!configured;if(j.user){user=j.user;admin=!!user.admin;if(user.member){cloud=!!j.storage;if(user.inst in TY&&LS.get('given')!==user.inst){my={type:user.inst,name:''};LS.set('my',my);LS.set('given',user.inst);setTimeout(()=>toast('배정된 악기: '+lab(user.inst)),1200)}enter()}else if(user.blocked){$('kakao').hidden=true;$('outBtn').hidden=false;$('loginMsg').textContent='이 팀에 들어올 수 없어요. 관리자에게 문의해 주세요.'}else{$('kakao').hidden=true;$('join').hidden=$('outBtn').hidden=false;$('loginMsg').textContent=`${user.name} 님은 아직 팀 명단에 없어요. 팀 코드를 넣으면 들어올 수 있고, 다음부터는 묻지 않아요.`}}else if(configured)admin=false}}catch(e){}if(/login=fail/.test(location.search))$('loginMsg').textContent='카카오 로그인이 끝나지 않았어요. 다시 눌러 주세요.'})();
 }
 </script>
 </body>

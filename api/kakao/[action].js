@@ -1,6 +1,7 @@
 // 카카오 로그인 (Vercel 서버 함수). 키는 코드가 아니라 환경변수에 넣습니다.
 const crypto = require('crypto');
 const L = require('../_lib');
+const R = require('../_roster');
 const E = process.env;
 const MONTH = 30 * 86400;
 
@@ -10,10 +11,12 @@ module.exports = async (req, res) => {
 
   if (action === 'me') {
     const u = L.session(req);
+    let a = { member: u?.member };
+    if (u) try { a = await R.admit(u); } catch (e) { console.error('roster:', e); }
     return res.status(200).json({
       configured: L.ready(),
-      storage: Boolean(E.BLOB_READ_WRITE_TOKEN || E.BLOB_STORE_ID),
-      user: u && { id: u.id, name: u.name, admin: u.admin, member: u.member },
+      storage: R.hasStore(),
+      user: u && { id: u.id, name: u.name, admin: u.admin, member: Boolean(a.member), blocked: Boolean(a.blocked), inst: a.inst || '' },
     });
   }
   if (!L.ready()) return res.status(503).json({ error: '환경변수를 먼저 설정해 주세요' });
@@ -70,6 +73,12 @@ module.exports = async (req, res) => {
     await new Promise((r) => setTimeout(r, 700)); // 코드 추측을 느리게
     if (!L.same(String(req.body?.code || '').trim(), E.TEAM_CODE)) {
       return res.status(403).json({ error: '팀 코드가 맞지 않아요' });
+    }
+    try {
+      if (!(await R.admit(u, true)).member) return res.status(403).json({ error: '이 팀에 들어올 수 없어요. 관리자에게 문의해 주세요' });
+    } catch (e) {
+      console.error('roster:', e);
+      return res.status(500).json({ error: '명단을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요' });
     }
     res.setHeader('Set-Cookie', L.cookie('sg_user', L.seal({ ...u.raw, team: tag }), MONTH));
     return res.status(200).json({ ok: true });

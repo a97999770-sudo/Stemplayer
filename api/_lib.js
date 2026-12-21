@@ -24,7 +24,7 @@ const readCookie = (req, k) =>
   (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(k + '='))?.slice(k.length + 1) || '';
 
 const ready = () => Boolean(E.KAKAO_REST_KEY && E.SITE_URL && (E.SESSION_SECRET || '').length >= 32);
-// 팀 코드를 바꾸면 이전 코드로 들어온 사람은 다시 입력해야 합니다.
+// 팀 코드. 명단에 이미 연결된 사람은 코드가 바뀌어도 그대로 들어옵니다.
 const codeTag = () => ((E.TEAM_CODE || '').length >= 6 ? sign('team:' + E.TEAM_CODE) : null);
 // 관리자 비밀번호. 바꾸면 이전 비밀번호로 들어온 관리자는 모두 풀립니다.
 const adminTag = () => ((E.ADMIN_PASSWORD || '').length >= 10 ? sign('admin:' + E.ADMIN_PASSWORD) : null);
@@ -34,7 +34,8 @@ const session = (req) => {
   const at = adminTag();
   const admin = Boolean(at && raw.adm && same(raw.adm, at)) || (E.ADMIN_KAKAO_IDS || '').split(',').map((s) => s.trim()).filter(Boolean).includes(raw.id);
   const tag = codeTag();
-  return { raw, id: raw.id, name: raw.name, admin, member: admin || Boolean(tag && raw.team && same(raw.team, tag)) };
+  const code = Boolean(tag && raw.team && same(raw.team, tag)); // 팀 코드를 넣은 적이 있는지
+  return { raw, id: raw.id, name: raw.name, admin, code, member: admin || code };
 };
 // 다른 사이트가 보낸 변경 요청은 거절
 const sameOrigin = (req) => {

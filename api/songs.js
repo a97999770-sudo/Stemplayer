@@ -5,6 +5,7 @@
 const { Readable } = require('stream');
 const B = require('@vercel/blob');
 const L = require('./_lib');
+const R = require('./_roster');
 
 const ID = /^[a-z0-9]{6,16}$/, FILE = /^[a-z0-9]{6,20}\.(mp3|xml|jpg|png|webp)$/;
 const MAX_FILE = 60e6;
@@ -53,9 +54,9 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   const u = L.session(req);
   if (!u) return res.status(401).json({ error: '로그인이 필요해요' });
-  if (!u.member) return res.status(403).json({ error: '팀 코드가 필요해요' });
 
   try {
+    if (!(await R.allowed(u))) return res.status(403).json({ error: '팀 명단에 없어요. 앱을 새로고침하고 다시 들어와 주세요' });
     if (req.method === 'GET') {
       const { id, file } = req.query;
       if (!id) {

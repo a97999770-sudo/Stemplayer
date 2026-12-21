@@ -41,6 +41,9 @@ const clean = (m) => {
       for (const f of ['p', 'x', 'y', 'b', 'q', 'a']) if (Number.isFinite(k[f])) r[f] = k[f];
       return r;
     }),
+    texts: (m.texts || []).slice(0, 1000).map((x) => ({
+      p: num(x.p, 0, 200, 0), x: num(x.x, 0, 1, 0), y: num(x.y, 0, 1, 0), s: num(x.s, 0.005, 0.2, 0.026), t: str(x.t, 120),
+    })),
   };
   if (!filesOf(o).every((f) => FILE.test(f))) throw new Error('bad');
   return o;

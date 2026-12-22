@@ -98,7 +98,7 @@ header{position:relative;display:flex;align-items:center;gap:2px;height:calc(48p
 .tile{position:relative;height:52px;border-radius:var(--r);overflow:hidden;background:color-mix(in srgb,var(--k) 26%,#fff);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-weight:700;font-size:15px}
 .tile .fl{position:absolute;inset:0;background:var(--k);transform-origin:0 0;transform:scaleX(var(--v))}
 .tile span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile em{position:relative;font-style:normal;font-variant-numeric:tabular-nums}
-.tile u{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--text);opacity:.55;transform-origin:0 0;transform:scaleX(0)}
+.tile canvas{position:absolute;left:0;bottom:0;width:100%;height:6px;pointer-events:none}
 .tile.off{background:var(--soft);color:var(--sub)}.tile.off .fl{opacity:0}
 #band .mine{grid-column:1/-1;height:64px;font-size:20px;font-weight:800}
 .wait .tile{background:var(--soft)}.wait .fl{opacity:0}.wait .got .fl{opacity:.6}
@@ -109,7 +109,8 @@ header{position:relative;display:flex;align-items:center;gap:2px;height:calc(48p
 #bar{flex:none;border-top:1px solid var(--line);background:#fff;padding:0 12px max(8px,env(safe-area-inset-bottom,0px))}
 #tlr{display:flex;align-items:center;gap:10px}
 #tl{position:relative;height:36px;touch-action:none;cursor:pointer;flex:1}
-#tl .tr{position:absolute;top:24px;left:0;right:0;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+#tl canvas{position:absolute;left:0;top:19px;width:100%;height:16px;pointer-events:none}
+#tl .tr{display:none;position:absolute;top:24px;left:0;right:0;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
 #tl .tr i{position:absolute;inset:0;background:var(--text);transform-origin:0 0;transform:scaleX(0)}#tl .tr b{position:absolute;top:0;bottom:0;background:var(--blue);opacity:.45}
 #tl .pt{position:absolute;top:4px;font-size:12px;line-height:16px;padding-left:4px;border-left:1.5px solid #9aa1b5;height:20px;color:var(--sub);white-space:nowrap;overflow:hidden;pointer-events:none}
 #time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);white-space:nowrap}
@@ -183,7 +184,7 @@ body.drag::after{content:"여기에 놓으면 바로 열려요";position:fixed;i
   </section>
   </div>
   <div id="bar">
-    <div id="tlr"><div id="tl" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0"><div id="pts"></div><div class="tr"><b hidden></b><i></i></div></div><span id="time">0:00</span></div>
+    <div id="tlr"><div id="tl" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0"><div id="pts"></div><canvas id="tlc" aria-hidden="true"></canvas><div class="tr"><b hidden></b><i></i></div></div><span id="time">0:00</span></div>
     <div id="ctl"><div id="mini"></div>
       <button id="back" class="ic" aria-label="5초 뒤로" title="5초 뒤로"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8.500A9 9 0 1 1 4 14M6 3.500v5h5"/><text x="13.500" y="17.500" font-size="9" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">5</text></svg></button>
       <button id="play" aria-label="재생"></button>
@@ -258,10 +259,10 @@ const icon=()=>{$('play').innerHTML=`<svg width="26" height="26" viewBox="0 0 26
 /* ── 볼륨 막대 ── 옆으로 밀면 볼륨, 누르면 끄기. 내 악기는 재생 막대에도 하나 더 */
 let pets=[];
 const rose=()=>{const O=order(),m=O[0]&&mineScore(O[0])?O[0]:null;document.documentElement.style.setProperty('--c',m?col(m.type):'#7ea6ff');$('modes').hidden=!m;
- const T=(s,c)=>`<div class="tile ${c}" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} 볼륨${s==m?', 내 악기':''}" data-id="${esc(s.id)}" style="--k:${col(s.type)}"><div class="fl"></div><span>${esc(s.name)}</span><em></em><u></u></div>`;
+ const T=(s,c)=>`<div class="tile ${c}" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} 볼륨${s==m?', 내 악기':''}" data-id="${esc(s.id)}" style="--k:${col(s.type)}"><div class="fl"></div><span>${esc(s.name)}</span><em></em><canvas aria-hidden="true"></canvas></div>`;
  $('band').innerHTML=O.map(s=>T(s,s==m?'mine':'')).join('');
  $('mini').innerHTML=m?T(m,''):`<button id="pick" style="width:100%;padding:0 6px">${my?'내 악기 없는 곡':'내 악기 고르기'}</button>`;
- pets=[...document.querySelectorAll('.tile')].map(g=>({g,s:song.stems.find(x=>x.id==g.dataset.id),u:g.querySelector('u'),e:g.querySelector('em'),v:0}));icon();looks()};
+ pets=[...document.querySelectorAll('.tile')].map(g=>({g,s:song.stems.find(x=>x.id==g.dataset.id),cv:g.querySelector('canvas'),pk:0,dv:-1,e:g.querySelector('em'),v:0}));icon();looks()};
 $('mini').addEventListener('click',e=>{if(e.target.id=='pick')pickMy()});
 {let d=null;const D=$('app'),pet=e=>{const g=e.target.closest('.tile');return g&&pets.find(p=>p.g==g)};
 const vol=(s,v)=>{s.vol=Math.max(0,Math.min(1,v));if(s.mute&&v>0)s.mute=false;gains()};
@@ -350,7 +351,7 @@ $('menu').onclick=()=>{open(`<h2>${esc(song.title)}</h2><div class="g"><label>�
 const partDlg=()=>open(`<h2>송폼 구간</h2><p>지금 위치 ${fmt(now())}에 구간을 표시해요. 반복 버튼은 재생 중인 구간을 되풀이해요.</p><div class="g"><div class="row" style="flex-wrap:wrap">${['인트로','1절','2절','프리코러스','후렴','브리지','간주','엔딩'].map(n=>`<button data-part="${n}">${n}</button>`).join('')}</div>${song.parts.map((p,i)=>`<div class="song"><button data-go="${p.t}">${esc(p.name)} ${fmt(p.t)}</button><button data-pdel="${i}" aria-label="${esc(p.name)} 삭제">삭제</button></div>`).join('')}</div>`);
 
 /* ── 재생 막대 ── */
-const parts=()=>{const L=song.parts;$('pts').innerHTML=L.map((p,i)=>`<span class="pt" style="left:${p.t/dur*100}%;width:${((L[i+1]?.t??dur)-p.t)/dur*100}%">${esc(p.name)}</span>`).join('');const b=$('tl').querySelector('b');b.hidden=!loop;if(loop){b.style.left=loop[0]/dur*100+'%';b.style.width=(loop[1]-loop[0])/dur*100+'%'}$('loop').setAttribute('aria-pressed',!!loop)};
+const parts=()=>{const L=song.parts;$('pts').innerHTML=L.map((p,i)=>`<span class="pt" style="left:${p.t/dur*100}%;width:${((L[i+1]?.t??dur)-p.t)/dur*100}%">${esc(p.name)}</span>`).join('');const b=$('tl').querySelector('b');b.hidden=!loop;if(loop){b.style.left=loop[0]/dur*100+'%';b.style.width=(loop[1]-loop[0])/dur*100+'%'}$('loop').setAttribute('aria-pressed',!!loop);tlKey='';song&&tlDraw(now()/dur)};
 $('loop').onclick=()=>{const t=now();if(loop){loop=null}else{const L=song.parts,i=L.findLastIndex?L.findLastIndex(p=>p.t<=t+.05):-1;loop=[i<0?0:L[i].t,(L[i+1]?.t)??dur-.01];if(loop[1]-loop[0]<.3)loop=null;else toast((i<0?(L.length?'첫 부분':'전체 곡'):L[i].name)+'을 반복해요')}pos=t;if(on)start();parts()};
 {const f=e=>{const r=$('tl').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dur};let d=false;$('tl').onpointerdown=e=>{d=true;$('tl').setPointerCapture(e.pointerId);seek(f(e))};$('tl').onpointermove=e=>{if(d)seek(f(e))};$('tl').onpointerup=$('tl').onpointercancel=()=>d=false}
 $('play').onclick=play;$('back').onclick=()=>seek(now()-5);
@@ -359,11 +360,26 @@ addEventListener('keydown',e=>{if($('app').hidden||$('dlg').open||$('dlg2').open
  if(k==' '&&!e.target.matches('button')){e.preventDefault();play()}
  if(!e.target.matches('input')){if(k=='ArrowLeft')seek(now()-5);if(k=='ArrowRight')seek(now()+5);if(/^[1-9]$/.test(k)){const s=order()[k-1];if(s){s.mute=!s.mute;gains();save(1)}}if(k=='Delete'&&edit)delMark()}});
 let last=0;
+/* ── 캔버스: 움직이는 부분만 직접 그림 ── */
+const fit=c=>{const q=devicePixelRatio||1,w=Math.round(c.clientWidth*q),h=Math.round(c.clientHeight*q);if(w&&(c.width!=w||c.height!=h)){c.width=w;c.height=h;c.dv=-1}return[c.getContext('2d'),w,h,q]};
+const INK='#14182a';
+// 악기 막대 아래 LED 미터 (값이 바뀔 때만 다시 그림)
+const meter=p=>{const c=p.cv;if(!c)return;const v=Math.round(p.v*60),k=Math.round(p.pk*60);if(c.dv===v*100+k&&c.width)return;const[x,W,H,q]=fit(c);if(!W)return;c.dv=v*100+k;x.clearRect(0,0,W,H);if(!v&&!k)return;
+ const sw=3*q,gap=q,n=Math.floor(W/(sw+gap)),lit=Math.round(p.v*n),pk=Math.min(n-1,Math.round(p.pk*n));x.fillStyle=INK;x.globalAlpha=.55;for(let i=0;i<lit;i++)x.fillRect(i*(sw+gap),0,sw,H);if(pk>0){x.globalAlpha=.9;x.fillRect(pk*(sw+gap),0,sw,H)}x.globalAlpha=1};
+// 재생 막대: 곡 전체 파형, 들은 부분은 진하게
+let tlKey='',tlBase=null,tlLast=-1;
+const mixPk=()=>{if(song.mp)return song.mp;const S=song.stems.filter(s=>s.peaks),A=S.filter(s=>s.type!='mix').length?S.filter(s=>s.type!='mix'):S,o=new Array(260).fill(0);A.forEach(s=>s.peaks.forEach((v,i)=>o[i]+=v*v));const m=Math.max(...o,1e-9);return song.mp=o.map(v=>Math.sqrt(v/m))};
+const tlDraw=f=>{const c=$('tlc');if(!c||!song)return;const[x,W,H,q]=fit(c);if(!W)return;const key=W+'|'+H+'|'+song.id+'|'+(song.mp?1:0)+'|'+(loop||'')+'|'+busy;
+ if(key!=tlKey){tlKey=key;tlLast=-1;const P=busy?[]:mixPk(),bw=2*q,st=3*q,n=Math.floor(W/st),b=document.createElement('canvas');b.width=W;b.height=H*2;const y=b.getContext('2d');
+  for(const[row,col]of[[0,'#c9cfdc'],[1,INK]]){y.fillStyle=col;for(let i=0;i<n;i++){const v=P.length?P[Math.floor(i*P.length/n)]:0,h=Math.max(2*q,v*H);y.fillRect(i*st,row*H+(H-h)/2,bw,h)}}tlBase=b}
+ const px=Math.round(Math.max(0,Math.min(1,f))*W);if(px===tlLast)return;tlLast=px;x.clearRect(0,0,W,H);x.drawImage(tlBase,0,0,W,H,0,0,W,H);if(px)x.drawImage(tlBase,0,H,px,H,0,0,px,H);
+ if(loop){x.fillStyle='rgba(36,84,230,.16)';x.fillRect(loop[0]/dur*W,0,(loop[1]-loop[0])/dur*W,H)}};
+try{new ResizeObserver(()=>{tlKey='';song&&draw()}).observe($('tlc'))}catch(e){}
 const draw=()=>{if(!song)return;const t=now(),f=t/dur;if(on&&!loop&&t>=dur-.02){on=false;stopNodes();pos=0;icon()}
  $('time').textContent=fmt(t)+' / '+fmt(dur);$('tl').querySelector('i').style.transform=`scaleX(${f})`;$('tl').ariaValueNow=t|0;$('tl').ariaValueMax=dur|0;$('tl').setAttribute('aria-valuetext',fmt(t));
  if($('dlg2').open)document.querySelectorAll('.wave').forEach(w=>w.lastElementChild.style.transform=`translateX(${f*w.clientWidth}px)`);
  pets.forEach(p=>{const n=on&&nodes.find(n=>n.s==p.s);let v=0;if(n){n.an.getByteTimeDomainData(n.d);for(const b of n.d){const x=Math.abs(b-128);if(x>v)v=x}v=Math.min(1,(v/128)**.5*1.25)}p.v=v>p.v?v:p.v*.88;if(p.v<.01)p.v=0;
-  p.u.style.transform=`scaleX(${p.v.toFixed(2)})`});
+  p.pk=Math.max(p.v,p.pk-.012);meter(p)});tlDraw(f);
  cursor(t)};
 const tick=()=>{if(on)draw();else if(pets.some(p=>p.v))draw();requestAnimationFrame(tick)};
 
@@ -378,7 +394,7 @@ const load=async s=>{const g=++gen;if(on){on=false;stopNodes()}song=s;busy=true;
   if(g!=gen)return;if(st.buf)pets.forEach(p=>p.s==st&&p.g.classList.add('got'));await new Promise(r=>setTimeout(r,60))}
  s.stems=s.stems.filter(x=>x.buf);if(!s.stems.length){busy=false;toast('열 수 있는 음원이 없었어요. MP3나 WAV인지 확인해 주세요');return loadDemo()}
  dur=s.dur=Math.max(...s.stems.map(x=>x.buf.duration));s.stems.forEach(x=>{const b=x.buf,n=Math.ceil(dur*b.sampleRate);if(n-b.length>64){const c=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:n,sampleRate:b.sampleRate});for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i);x.buf=c}});
- busy=false;$('app').classList.remove('wait');rose();strips();parts();draw();save(1);if(!s.demo)LS.set('last',s.id);drawScore(1);if(bad.length)toast('열지 못한 스템: '+bad.join(', '))};
+ busy=false;s.mp=null;tlKey='';$('app').classList.remove('wait');rose();strips();parts();draw();save(1);if(!s.demo)LS.set('last',s.id);drawScore(1);if(bad.length)toast('열지 못한 스템: '+bad.join(', '))};
 const names=b=>{const u=b instanceof Uint8Array?b:Uint8Array.from(b,c=>typeof c=='string'?c.charCodeAt(0):c);try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){return new TextDecoder('euc-kr').decode(u)}};
 const AU=/\.(mp3|wav|m4a|aac|ogg|flac|aif+)$/i,SC=/\.(xml|musicxml|mxl|pdf|png|jpe?g|webp)$/i;
 const MIME={mp3:'audio/mpeg',wav:'audio/wav',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};
